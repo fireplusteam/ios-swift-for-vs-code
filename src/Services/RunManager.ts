@@ -1,4 +1,6 @@
 import * as vscode from "vscode";
+import * as fs from "fs";
+import * as path from "path";
 import {
     CommandContext,
     UserTerminalCloseError,
@@ -217,9 +219,18 @@ export class RunManager {
         }
 
         try {
+            const developerPath = await XCRunHelper.getXcodePath();
+            const simulatorAppPath = [
+                path.join(developerPath, "Applications", "Simulator.app"),
+                // Xcode 27 replaced Simulator.app with DeviceHub.app
+                path.join(developerPath, "..", "Applications", "DeviceHub.app"),
+            ].find(appPath => fs.existsSync(appPath));
+            if (simulatorAppPath === undefined) {
+                throw Error(`Neither Simulator.app nor DeviceHub.app found in ${developerPath}`);
+            }
             await context.execShellWithOptions({
                 scriptOrCommand: {
-                    command: `open '${await XCRunHelper.getXcodePath()}/Applications/Simulator.app/'`,
+                    command: `open '${simulatorAppPath}'`,
                     labelInTerminal: "Opening Simulator",
                 },
                 mode: ExecutorMode.onlyCommandNameAndResult,
